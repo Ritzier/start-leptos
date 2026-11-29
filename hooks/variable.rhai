@@ -17,6 +17,14 @@ if style == "default" {
 // Cleanup
 file::delete("styles");
 
+// ===== TypeScript =====
+let ts = variable::get("typescript");
+
+if ts == false {
+    file::delete("tsconfig.json");
+    file::delete("ts");
+}
+
 // ===== Docker =====
 let docker = variable::get("docker");
 // Move these file out

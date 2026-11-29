@@ -38,52 +38,26 @@ build-scss-minify:
     bunx sass --no-source-map style/main.scss public/style.css --style=compressed
 
 {% endif -%}
+{% if typescript -%}
 # =============================================================================
-# JAVASCRIPT BUILD CONFIGURATION
+# TYPESCRIPT BUILD CONFIGURATION
 # =============================================================================
-build-js:
-    #!/usr/bin/env bash
+build-ts:
+    bunx esbuild --outdir=public/js ts/*
 
-    # Remove previously generated `JavaScript` files
-    rm -rf public/js
+build-ts-minify:
+    bunx esbuild --outdir=public/js --minify ts/*
 
-    # Enable nullglob so unmatched patterns expand to an empty array
-    shopt -s nullglob
-
-    # Collect all `JavaScript` files from the source directory
-    files=(js/*.js)
-
-    # Only run esbuild when `JavaScript` files are available
-    if (( ${#files[@]} > 0 )); then
-        esbuild "${files[@]}" --outdir=public/js
-    fi
-
-# Compile and minify all `JavaScript` files for production
-build-js-minify:
-    #!/usr/bin/env bash
-    # Remove previously generated `JavaScript` files
-    rm -rf public/js
-
-    # Enable nullglob so unmatched patterns expand to an empty array
-    shopt -s nullglob
-
-    # Collect all `JavaScript` files from the source directory
-    files=(js/*.js)
-
-    # Only run esbuild when `JavaScript` files are available
-    if (( ${#files[@]} > 0 )); then
-        esbuild "${files[@]}" --outdir=public/js --minify
-    fi
-
+{% endif -%}
 # =============================================================================
 # BUILD TASKS
 # =============================================================================
 {% if style == "default" -%}
-# Development build: compile `CSS` and `JavaScript` without minification
-build: build-scss build-js
+# Development build: compile `CSS`{% if typescript %} and `TypeScript`{% endif %} without minification
+build: build-scss{%if typescript %} build-ts{% endif %}
 
-# Production build: compile and minify `CSS` and `JavaScript`
-build-minify: build-scss-minify build-js-minify
+# Production build: compile and minify `CSS`{% if typescript %} and `TypeScript`{% endif %}
+build-minify: build-scss-minify{% if typescripg %} build-ts-minify{% endif %}
 
 {% else -%}
 # Development build:
@@ -91,12 +65,12 @@ build-minify: build-scss-minify build-js-minify
 # 2. Compile Tailwind CSS
 # 3. Compile SCSS
 # 4. Merge both CSS outputs
-# 5. Compile JavaScript
-build: install build-tailwind build-scss build-merge build-js
+{% if typescript %}# 5. Compile TypeScript{% endif %}
+build: install build-tailwind build-scss build-merge{%if typescript %} build-ts{% endif %}
 
 # Production build:
-# Perform the same steps with `CSS` and `JavaScript` minification enabled
-build-minify: install build-tailwind-minify build-scss-minify build-merge build-js-minify
+# Perform the same steps with `CSS`{% if typescript %} and `TypeScript`{% endif %} minification enabled
+build-minify: install build-tailwind-minify build-scss-minify build-merge{% if typescript %} build-ts-minify{% endif %}
 
 {% endif -%}
 # =============================================================================
