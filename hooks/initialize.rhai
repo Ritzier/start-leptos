@@ -1,9 +1,15 @@
 // Initialize
-file::rename("leptos-workspace/app", "app");
-file::rename("leptos-workspace/frontend", "frontend");
-file::rename("leptos-workspace/server", "server");
-file::rename("leptos-workspace/.gitignore", ".gitignore");
-file::rename("leptos-workspace/Cargo.toml", "Cargo.toml");
-file::rename("leptos-workspace/websocket_trait", "websocket_trait");
+for file in file::listdir("leptos-workspace") {
+    let parts = file.split("/");
+    let len = parts.len();
+
+    let path = parts[len - 2] + "/" + parts[len - 1];
+    let filename = parts[len - 1];
+
+    print(`[${path}, ${filename}]`);
+
+    file::rename(file, filename);
+}
+
 // Cleanup
 file::delete("leptos-workspace");
