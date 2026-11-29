@@ -8,14 +8,8 @@ if websocket == false {
 // ===== Style =====
 let style = variable::get("style");
 
-if style == "tailwind" {
-    file::rename("styles/tailwind/package.json", "package.json");
-    file::rename("styles/tailwind/style", "style");
-}
-
 if style == "default" {
-    file::rename("styles/default/style", "style");
-    file::rename("styles/default/package.json", "package.json");
+    file::delete("style/tailwind.scss");
 }
 
 // Add to global variable
