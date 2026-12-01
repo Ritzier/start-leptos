@@ -65,11 +65,15 @@ rkyv = "0.8.18"
 uuid = "1.29.2"
 {%- endif %}
 
-{%- if cucumber == true %}
+{%- if typescript or cucumber %}
 
 # JSON serialization
-serde = "1.0.229"
 serde_json = "1.0.154"
+{%- if cucumber %}
+serde = "1.0.229"
+{%- endif %}
+{%- endif %}
+{%- if cucumber %}
 
 # Command-line interface
 clap = "4.6.7"

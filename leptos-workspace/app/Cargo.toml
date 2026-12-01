@@ -29,6 +29,12 @@ uuid = { workspace = true, features = ["v4"] }
 # Logging
 tracing = { workspace = true, optional = true }
 
+{%- if typescript %}
+
+[build-dependencies]
+serde_json = { workspace = true }
+{%- endif %}
+
 [features]
 default = []
 {%- if websocket == true %}

@@ -23,6 +23,7 @@ let ts = variable::get("typescript");
 if ts == false {
     file::delete("tsconfig.json");
     file::delete("ts");
+    file::delete("app/build.rs");
 }
 
 // ===== Docker =====

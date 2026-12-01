@@ -3,11 +3,11 @@ set shell := ["bash", "-cu"]
 # =============================================================================
 # Style
 # =============================================================================
-{% if style != "default" -%}
 # Insall JS dependencies via Bun
 install:
     bun install
 
+{% if style != "default" -%}
 # TailWind CSS: compile `style/tailwind.scss` into `target/tailwind.css`
 build-tailwind:
     bunx @tailwindcss/cli build -i style/tailwind.scss -o target/tailwind.css
@@ -42,22 +42,77 @@ build-scss-minify:
 # =============================================================================
 # TYPESCRIPT BUILD CONFIGURATION
 # =============================================================================
-build-ts:
-    bunx esbuild --outdir=public/js ts/*
+build-ts: (_build-ts "false")
 
-build-ts-minify:
-    bunx esbuild --outdir=public/js --minify ts/*
+build-ts-minify: (_build-ts "true")
 
+{% raw -%}
+# Internal TypeScript build recipe
+_build-ts minify="false":
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    src="ts"
+    out="public/js"
+    files=()
+
+    if [[ -e "$out" || -L "$out" ]]; then
+        echo "Removing existing output: $out"
+        rm -rf -- "$out"
+    fi
+
+    while IFS= read -r -d '' file; do
+        files+=("$file")
+    done < <(
+        find "$src" -type f \
+            \( -name '*.ts' -o -name '*.tsx' \) \
+            ! -name '*.d.ts' \
+            -print0
+    )
+
+    if ((${#files[@]} == 0)); then
+        echo "No TypeScript files found in $src"
+        exit 0
+    fi
+
+    mkdir -p "$out"
+
+    args=(
+        --outbase="$src"
+        --outdir="$out"
+        --platform=browser
+        --format=esm
+        --target=esnext
+    )
+
+    case "{{minify}}" in
+        true)
+            echo "Building minified JavaScript..."
+            args+=(--minify)
+            find "$out" -type f -name '*.js.map' -delete
+            ;;
+        false)
+            echo "Building with sourcemaps..."
+            args+=(--sourcemap)
+            ;;
+        *)
+            echo "Invalid minify option: {{minify}}"
+            exit 1
+            ;;
+    esac
+
+    bunx esbuild "${files[@]}" "${args[@]}"
+{% endraw %}
 {% endif -%}
 # =============================================================================
 # BUILD TASKS
 # =============================================================================
 {% if style == "default" -%}
 # Development build: compile `CSS`{% if typescript %} and `TypeScript`{% endif %} without minification
-build: build-scss{%if typescript %} build-ts{% endif %}
+build: install build-scss{%if typescript %} build-ts{% endif %}
 
 # Production build: compile and minify `CSS`{% if typescript %} and `TypeScript`{% endif %}
-build-minify: build-scss-minify{% if typescripg %} build-ts-minify{% endif %}
+build-minify: install build-scss-minify{% if typescripg %} build-ts-minify{% endif %}
 
 {% else -%}
 # Development build:
