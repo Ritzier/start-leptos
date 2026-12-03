@@ -85,6 +85,12 @@ fantoccini = "0.22.2"
 cucumber = "0.23.0"
 {%- endif %}
 
+{%- if typescript %}
+
+# Recursively scan `public/js/modules/**/*.js` to generate the import map
+glob = "0.3.4"
+{%- endif %}
+
 [[workspace.metadata.leptos]]
 name = "{{project-name}}"
 output-name = "{{project-name}}"

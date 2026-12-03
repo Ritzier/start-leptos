@@ -1,42 +1,59 @@
 use std::{collections::BTreeMap, env, fs, path::Path};
 
+use glob::glob;
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+    let workspace_root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
-        .ok_or_else(|| "Workspace root not found".to_string())?;
-    let modules_dir = root.join("ts/modules");
+        .ok_or("Workspace root not found")?;
+
+    let modules_dir = workspace_root.join("public/js/modules");
 
     println!("cargo:rerun-if-changed={}", modules_dir.display());
 
     let mut imports = BTreeMap::<String, String>::new();
 
-    if modules_dir.exists() {
-        for entry in fs::read_dir(modules_dir)? {
-            let entry = entry?;
-            let path = entry.path();
+    let pattern = format!("{}/**/*.js", modules_dir.display());
 
-            if !path.is_dir() {
-                continue;
-            }
+    for entry in glob(&pattern)? {
+        let path = entry?;
 
-            let name = entry.file_name().to_string_lossy().to_string();
+        println!("cargo:rerun-if-changed={}", path.display());
 
-            let index_ts = path.join("index.ts");
-            let index_tsx = path.join("index.tsx");
+        let relative = path.strip_prefix(&modules_dir)?;
 
-            println!("cargo:rerun-if-changed={}", index_ts.display());
-            println!("cargo:rerun-if-changed={}", index_tsx.display());
+        let import_path = relative
+            .with_extension("")
+            .to_string_lossy()
+            .replace('\\', "/");
 
-            // Only expose directories with an index entry point.
-            if !index_ts.exists() && !index_tsx.exists() {
-                continue;
-            }
+        let target = format!("/js/modules/{import_path}.js");
 
-            // utils -> /js/modules/utils/index.js
-            imports.insert(name.clone(), format!("/js/modules/{name}/index.js"));
+        // math.js -> math
+        // utils/index.js -> utils
+        let module_name = if relative.file_name().is_some_and(|name| name == "index.js") {
+            relative
+                .parent()
+                .unwrap_or(Path::new(""))
+                .to_string_lossy()
+                .replace('\\', "/")
+        } else {
+            import_path.clone()
+        };
 
-            // utils/ -> /js/modules/utils/
-            imports.insert(format!("{name}/"), format!("/js/modules/{name}/"));
+        if module_name.is_empty() {
+            continue;
+        }
+
+        imports.insert(format!("@modules/{}", module_name.clone()), target);
+
+        // utils/index.js -> utils/
+        // utils/helper.js -> utils/helper/
+        if relative.file_name().is_some_and(|name| name == "index.js") {
+            imports.insert(
+                format!("@modules/{module_name}/"),
+                format!("/js/modules/{module_name}/"),
+            );
         }
     }
 
@@ -46,10 +63,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let output = serde_json::to_string_pretty(&import_map)?;
 
-    let target_dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .ok_or_else(|| "Workspace root not found".to_string())?
-        .join("target");
+    let target_dir = workspace_root.join("target");
+    fs::create_dir_all(&target_dir)?;
 
     fs::write(target_dir.join("importmap.json"), output)?;
 
